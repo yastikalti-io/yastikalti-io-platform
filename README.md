@@ -16,6 +16,64 @@
 * **AOP & Event:** `@Loggable` + `LoggingAspect`, `@Auditable` + `AuditLogger` + `ActorProvider` (security bağımlılığı olmadan), `DomainEvent` + `DomainEventPublisher`.
 * **Zero-Config Entegrasyon:** `YastikaltiCoreAutoConfiguration` + `YastikaltiCoreProperties` (`yastikalti.core.*`).
 
+### Core Katmanı İç Akış Diyagramı
+
+```mermaid
+flowchart TD
+    REQ["Gelen HTTP İsteği"] --> FILTER["CorrelationIdFilter<br/>(MDC ve Header: X-Correlation-Id)"]
+    FILTER --> PROPS["YastikaltiCoreProperties<br/>(yastikalti.core.* ayarları)"]
+    FILTER --> SEC["Servisin Kendi SecurityFilterChain'i"]
+    SEC --> CTRL["Servisin RestController'ı"]
+
+    CTRL --> LOG["@Loggable - LoggingAspect<br/>(Metot süresi ve hata logu)"]
+    LOG --> SVC["AbstractCrudService<br/>(CrudService implementasyonu)"]
+
+    SVC --> MAP["BaseMapper<br/>(DTO - Entity dönüşümü)"]
+    SVC --> PAGE["PagedRequest / PagedResponse<br/>(Standart sayfalama)"]
+    SVC --> REPO["JpaRepository<br/>(BaseEntity / SoftDeletableEntity)"]
+
+    SVC -.->|"Başarılı işlem"| AUD["@Auditable - AuditLogger<br/>(ActorProvider ile aktör bilgisi)"]
+    SVC -.->|"Olay yayınlama"| EVT["DomainEventPublisher<br/>(DomainEvent)"]
+    SVC -.->|"Dış servise istek"| CLI["RestClient / RestTemplate<br/>(CorrelationIdInterceptor)"]
+
+    CTRL -->|"Başarılı yanıt"| OK["ApiResponse.success(...)"]
+    SVC -->|"İş / Bulunamadı hatası"| EX1["BusinessException / ResourceNotFoundException"]
+    SVC -->|"Eşzamanlı güncelleme (@Version)"| EX2["ObjectOptimisticLockingFailureException"]
+
+    EX1 --> GEH["GlobalExceptionHandler<br/>(400 / 404 / 500)"]
+    EX2 --> JEH["JpaExceptionHandler<br/>(409 Conflict)"]
+
+    GEH --> ERR["ApiResponse.error(...)"]
+    JEH --> ERR
+
+    AUTOCONF["YastikaltiCoreAutoConfiguration<br/>(AutoConfiguration.imports)"] -.->|"Otomatik bean kaydı"| FILTER
+    AUTOCONF -.-> GEH
+    AUTOCONF -.-> JEH
+    AUTOCONF -.-> LOG
+    AUTOCONF -.-> AUD
+    AUTOCONF -.-> EVT
+    AUTOCONF -.-> CLI
+```
+
+### Paketler ve İçerikleri
+
+| Paket (`com.yastikalti.core.*`) | Sınıflar / Arayüzler | Ne İşe Yarar? |
+|---|---|---|
+| **`autoconfigure`** | `YastikaltiCoreAutoConfiguration`, `YastikaltiCoreProperties` | Core'u ekleyen her serviste tüm bean'leri sıfır ayarla otomatik başlatır (`AutoConfiguration.imports`) ve `yastikalti.core.*` ayarlarını yönetir. |
+| **`model`** | `BaseEntity`, `SoftDeletableEntity` | Tüm JPA tabloları için ortak `id` (UUID), `createdAt/updatedAt`, `createdBy/updatedBy`, `@Version` ve mantıksal silme (`deleted`) alanlarını sağlar. |
+| **`dto`** | `PagedRequest`, `PagedResponse<T>` | Tüm listeleme uçlarında standart sayfalama/sıralama isteği (`max=100`) ve Spring `Page` bağımlılığını gizleyen yanıt formatı sunar. |
+| **`mapper`** | `BaseMapper<E, D>` | MapStruct uyumlu `toDto`, `toEntity`, `toDtoList` ve null alanları ezmeyen `updateEntityFromDto` sözleşmesini tanımlar. |
+| **`service`** | `CrudService`, `AbstractCrudService` | Tekrar eden `findById`, `findAll`, `findPaged`, `create`, `update`, `deleteById` ve `@Transactional` kodlarını tek merkezde toplar. |
+| **`exception`** | `ErrorCode`, `BusinessException`, `ResourceNotFoundException` | Standart HTTP hata kodlarını (`CORE_400`, `404`, `409`, `500`) ve iş kuralı/kayıt bulunamadı istisnalarını taşır. |
+| **`web.advice`** | `GlobalExceptionHandler`, `JpaExceptionHandler` | Controller'da oluşan tüm hataları yakalayıp `ApiResponse.error(...)` zarfına çevirir (`JpaExceptionHandler` yalnızca JPA varsa yüklenir). |
+| **`web.filter`** | `CorrelationIdFilter` | Gelen her HTTP isteğine `X-Correlation-Id` atar, log takibi için `MDC`'ye yazar ve istek bitince temizler. |
+| **`web.response`** | `ApiResponse<T>` (`ErrorDetails`, `FieldViolation`) | Tüm servislerin dış dünyaya döndüğü tek tip başarı/hata JSON zarfını sağlar. |
+| **`client`** | `CorrelationIdInterceptor` | `RestClient` ve `RestTemplate` ile diğer servislere atılan isteklere mevcut `correlationId` başlığını otomatik ekler. |
+| **`audit`** | `ActorProvider`, `Auditable`, `AuditEvent`, `AuditLogger` | Security bağımlılığı olmadan `@Auditable` metotlar için kim, ne zaman, ne yaptı denetim kaydı oluşturur. |
+| **`logging`** | `Loggable`, `LoggingAspect` | `@Loggable` ile işaretlenen sınıf/metotların giriş, çıkış süresi (ms) ve istisna loglarını otomatik yazar. |
+| **`event`** | `DomainEvent`, `DomainEventPublisher` | Servis içi gevşek bağlı olay (event) yayınlama altyapısını sağlar. |
+| **`util`** | `CoreConstants` | Varsayılan `X-Correlation-Id` başlık ve `correlationId` MDC anahtar sabitlerini tutar. |
+
 ### Yerel Maven Deposuna Kurulum ve Kullanım
 
 ```powershell
