@@ -1,6 +1,5 @@
 package com.yastikalti.core.exception;
 
-// Mikroservislerde iş kuralı ihlallerini standart hata koduyla taşımak için kullanılan unchecked istisna.
 public class BusinessException extends RuntimeException {
 
     private final ErrorCode errorCode;

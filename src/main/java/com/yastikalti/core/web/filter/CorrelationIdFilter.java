@@ -12,7 +12,6 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-// Gelen her HTTP isteği için correlation ID üreten veya taşıyan, MDC ve yanıt başlığına ekleyen filtre.
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CorrelationIdFilter extends OncePerRequestFilter {
 
@@ -26,7 +25,6 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
         this.properties = properties != null ? properties : new YastikaltiCoreProperties();
     }
 
-    // İstek boyunca correlation ID'yi MDC ve yanıt başlığında tutar, işlem bitince MDC'yi temizler.
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -47,7 +45,6 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
         }
     }
 
-    // Gelen başlıkta geçerli bir correlation ID varsa onu döner, yoksa yeni bir UUID üretir.
     private String resolveCorrelationId(HttpServletRequest request, String headerName) {
         String headerValue = request.getHeader(headerName);
         if (headerValue == null || headerValue.isBlank()) {

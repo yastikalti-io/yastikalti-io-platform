@@ -1,5 +1,7 @@
 package com.yastikalti.core.service;
 
+import com.yastikalti.core.dto.PagedRequest;
+import com.yastikalti.core.dto.PagedResponse;
 import com.yastikalti.core.exception.ResourceNotFoundException;
 import com.yastikalti.core.mapper.BaseMapper;
 import java.util.List;
@@ -37,8 +39,8 @@ public abstract class AbstractCrudService<E, ID, D, CreateReq, UpdateReq>
     }
 
     @Override
-    public com.yastikalti.core.dto.PagedResponse<D> findPaged(com.yastikalti.core.dto.PagedRequest request) {
-        return com.yastikalti.core.dto.PagedResponse.from(
+    public PagedResponse<D> findPaged(PagedRequest request) {
+        return PagedResponse.from(
                 repository.findAll(request.toPageable()).map(mapper::toDto)
         );
     }

@@ -2,7 +2,6 @@ package com.yastikalti.core.exception;
 
 import org.springframework.http.HttpStatus;
 
-// Tüm servislerde ortak kullanılacak standart hata kodları ve varsayılan Türkçe mesajları.
 public enum ErrorCode {
     BAD_REQUEST(HttpStatus.BAD_REQUEST, "CORE_400", "Geçersiz istek."),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "CORE_401", "Kimlik doğrulaması gerekli."),
