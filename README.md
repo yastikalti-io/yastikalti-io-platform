@@ -1,11 +1,11 @@
-# YastıkAltı.io — Core Modülü, Sistem Mimarisi & Geliştirme Yol Haritası
+# YastıkAltı.io | Core Modülü, Sistem Mimarisi & Geliştirme Yol Haritası
 
 > **Bu Depo:** `com.yastikalti.core:core:0.0.1-SNAPSHOT` (`yastikalti-core`)  
 > **Amaç:** YastıkAltı.io mikroservis ekosisteminin ortak çekirdek kütüphanesi (Java 21 · Spring Boot 3.3.2) ve uçtan uca platform mimari/proje yol haritası.
 
 ---
 
-## 1. `yastikalti.core` — Hızlı Başlangıç
+## 1. `yastikalti.core`|  Hızlı Başlangıç
 
 `yastikalti-core` tek başına çalışan bir uygulama değildir; diğer tüm Spring Boot mikroservislerinin tekrar eden altyapı kodlarını ortadan kaldıran bir **kütüphane (Library JAR)** modülüdür.
 
@@ -92,7 +92,7 @@ Alt mikroservislerin `pom.xml` dosyasına eklenmesi:
 
 ---
 
-## 2. Sistem Mühendisi Perspektifi — Teknoloji & Servis Mimarisi
+## 2. Sistem Mühendisi Perspektifi |  Teknoloji & Servis Mimarisi
 
 ### 2.1. Sistem Topolojisi
 
